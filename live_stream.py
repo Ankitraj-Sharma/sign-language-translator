@@ -14,6 +14,7 @@ import cv2
 from streamlit_webrtc import RTCConfiguration, VideoProcessorBase
 
 from gesture_classifier import GestureClassifier
+from global_signs import GlobalSignClassifier
 from hand_tracker import HandTracker
 from two_hand_classifier import TwoHandClassifier
 
@@ -38,7 +39,9 @@ class LiveSignProcessor(VideoProcessorBase):
     def __init__(self) -> None:
         self.tracker = HandTracker(max_num_hands=2, min_detection_confidence=0.50, min_tracking_confidence=0.50)
         self.classifier = GestureClassifier(buffer_size=5)
+        self.global_classifier = GlobalSignClassifier()
         self.two_hand_classifier = TwoHandClassifier()
+        self.recognition_mode: str = "GLOBAL"  # "GLOBAL" or "ALPHABET"
 
         # Thread synchronization
         self._lock = threading.Lock()
@@ -56,6 +59,11 @@ class LiveSignProcessor(VideoProcessorBase):
         self._hold_counter = 0
         self.newly_committed_sign: Optional[str] = None
         self.hold_threshold = 4  # frames (~120ms) required for instantaneous sign commitment
+
+    def set_recognition_mode(self, mode: str) -> None:
+        """Switch recognition between Global Vocabulary and A-Z Fingerspelling."""
+        with self._lock:
+            self.recognition_mode = mode
 
     def recv(self, frame: av.VideoFrame) -> av.VideoFrame:
         """Process incoming video frame and return annotated frame."""
@@ -95,7 +103,10 @@ class LiveSignProcessor(VideoProcessorBase):
                 handedness = primary_hand.get("handedness", "Right")
 
                 f_states = self.classifier.get_finger_states(lms)
-                sign, conf = self.classifier.classify(lms, handedness=handedness)
+                if self.recognition_mode == "ALPHABET":
+                    sign, conf = self.global_classifier.classify_global(lms, mode="ALPHABET")
+                else:
+                    sign, conf = self.global_classifier.classify_global(lms, mode="GLOBAL")
                 current_sign = sign
                 current_conf = conf
 
