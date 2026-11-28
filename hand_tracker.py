@@ -41,8 +41,8 @@ class HandTracker:
     def __init__(
         self,
         max_num_hands: int = 2,
-        min_detection_confidence: float = 0.50,
-        min_tracking_confidence: float = 0.50,
+        min_detection_confidence: float = 0.55,
+        min_tracking_confidence: float = 0.55,
     ) -> None:
         self.max_num_hands = max_num_hands
         self.min_detection_confidence = min_detection_confidence
@@ -106,6 +106,12 @@ class HandTracker:
                         pixel_coords.append((px, py))
                         xs.append(px)
                         ys.append(py)
+
+                    span_w = max(xs) - min(xs)
+                    span_h = max(ys) - min(ys)
+                    # Suppress tiny background or facial false-positives
+                    if span_w < 40 or span_h < 40:
+                        continue
 
                     bbox = (
                         max(0, min(xs) - 20),
