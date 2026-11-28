@@ -128,7 +128,10 @@ class HandTracker:
 
                 return annotated, hands_data
 
-        # Fallback: Color-space contour & convexity defects detector
+            # If MediaPipe processed the frame and found no hand, return None
+            return annotated, None
+
+        # Fallback: Color-space contour detector ONLY when MediaPipe is unavailable
         hands_data = self._fallback_contour_detector(frame, annotated, draw)
         return annotated, hands_data if hands_data else None
 
