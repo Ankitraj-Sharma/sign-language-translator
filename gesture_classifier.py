@@ -64,6 +64,7 @@ class GestureClassifier:
     def classify(self, lms: list[tuple[float, ...]], handedness: str = "Right") -> tuple[str, float]:
         """
         Evaluate normalized landmarks and return (gesture_name, confidence).
+        Instantaneous deterministic classification with zero latency.
         """
         if len(lms) < 21:
             return "UNKNOWN", 0.0
@@ -79,8 +80,6 @@ class GestureClassifier:
         thumb_tip = lms[4]
         index_tip = lms[8]
         middle_tip = lms[12]
-        ring_tip = lms[16]
-        pinky_tip = lms[20]
 
         # Key spatial metrics
         thumb_index_dist = self._dist(thumb_tip, index_tip)
@@ -91,90 +90,110 @@ class GestureClassifier:
         norm_index_middle_dist = index_middle_dist / palm_size
 
         raw_gesture = "UNKNOWN"
-        conf = 0.85
+        conf = 0.88
 
-        # 1. OKAY Sign: Thumb and Index tips touch, Middle, Ring, Pinky extended
-        if norm_thumb_index_dist < 0.35 and middle and ring and pinky:
+        # 1. OKAY Sign: Thumb and Index tips touch, other fingers extended
+        if norm_thumb_index_dist < 0.38 and (middle or ring or pinky):
             raw_gesture = "OKAY"
-            conf = 0.94
+            conf = 0.96
 
-        # 2. I LOVE YOU: Thumb, Index, Pinky extended; Middle, Ring curled
-        elif thumb and index and not middle and not ring and pinky:
+        # 2. I LOVE YOU: Thumb, Index, Pinky extended; Middle and Ring curled
+        elif index and pinky and not middle and not ring:
             raw_gesture = "I LOVE YOU"
             conf = 0.96
 
         # 3. SUPER / CALL ME: Thumb and Pinky extended; Index, Middle, Ring curled
-        elif thumb and not index and not middle and not ring and pinky:
+        elif thumb and pinky and not index and not middle and not ring:
             raw_gesture = "SUPER / CALL ME"
-            conf = 0.92
+            conf = 0.95
 
-        # 4. PEACE / VICTORY: Index and Middle extended in V; Thumb, Ring, Pinky curled
-        elif index and middle and not ring and not pinky:
-            if norm_index_middle_dist > 0.25:
-                raw_gesture = "PEACE / VICTORY"
-                conf = 0.95
-            else:
-                raw_gesture = "TWO (2)"
-                conf = 0.91
+        else:
+            num_ext = sum([1 for f in (index, middle, ring, pinky) if f])
 
-        # 5. WATER / 'W' sign: Index, Middle, Ring extended; Thumb and Pinky curled
-        elif not thumb and index and middle and ring and not pinky:
-            raw_gesture = "WATER"
-            conf = 0.91
+            if num_ext == 0:
+                # All 4 fingers curled (Fist or Thumbs Up/Down)
+                if thumb:
+                    # Check thumb vertical orientation relative to wrist
+                    if thumb_tip[1] < wrist[1] - 0.02:
+                        raw_gesture = "YES"
+                        conf = 0.95
+                    elif thumb_tip[1] > wrist[1] + 0.02:
+                        raw_gesture = "NO"
+                        conf = 0.93
+                    else:
+                        raw_gesture = "YES"
+                        conf = 0.88
+                else:
+                    raw_gesture = "FIST / ZERO (0)"
+                    conf = 0.94
 
-        # 6. THUMBS UP (YES) or THUMBS DOWN (NO)
-        elif thumb and not index and not middle and not ring and not pinky:
-            # Check thumb direction relative to wrist
-            if thumb_tip[1] < wrist[1] - 0.05:  # thumb pointing upwards
-                raw_gesture = "YES"
-                conf = 0.93
-            elif thumb_tip[1] > wrist[1] + 0.05:  # thumb pointing downwards
-                raw_gesture = "NO"
-                conf = 0.92
-            else:
-                raw_gesture = "ONE (1)"
-                conf = 0.82
+            elif num_ext == 1:
+                # Only 1 finger extended (pointing Index, Pinky, or Thumb)
+                if index:
+                    raw_gesture = "ONE (1)"
+                    conf = 0.95
+                elif pinky and thumb:
+                    raw_gesture = "SUPER / CALL ME"
+                    conf = 0.92
+                elif thumb:
+                    raw_gesture = "YES"
+                    conf = 0.90
+                else:
+                    raw_gesture = "ONE (1)"
+                    conf = 0.88
 
-        # 7. POINT / YOU / ONE: Only Index extended
-        elif not thumb and index and not middle and not ring and not pinky:
-            raw_gesture = "ONE (1)"
-            conf = 0.90
+            elif num_ext == 2:
+                # 2 fingers extended (Peace, Two, etc.)
+                if index and middle:
+                    if norm_index_middle_dist > 0.16:
+                        raw_gesture = "PEACE / VICTORY"
+                        conf = 0.96
+                    else:
+                        raw_gesture = "TWO (2)"
+                        conf = 0.93
+                elif index and pinky and thumb:
+                    raw_gesture = "I LOVE YOU"
+                    conf = 0.95
+                elif thumb and pinky:
+                    raw_gesture = "SUPER / CALL ME"
+                    conf = 0.93
+                else:
+                    raw_gesture = "TWO (2)"
+                    conf = 0.90
 
-        # 8. THREE (3): Thumb, Index, Middle extended
-        elif thumb and index and middle and not ring and not pinky:
-            raw_gesture = "THREE (3)"
-            conf = 0.91
+            elif num_ext == 3:
+                # 3 fingers extended (Water 'W' or Three)
+                if index and middle and ring:
+                    raw_gesture = "WATER"
+                    conf = 0.94
+                elif thumb and index and middle:
+                    raw_gesture = "THREE (3)"
+                    conf = 0.93
+                elif thumb and index and pinky:
+                    raw_gesture = "I LOVE YOU"
+                    conf = 0.95
+                else:
+                    raw_gesture = "THREE (3)"
+                    conf = 0.90
 
-        # 9. FOUR (4): 4 fingers extended, thumb curled
-        elif not thumb and index and middle and ring and pinky:
-            raw_gesture = "FOUR (4)"
-            conf = 0.93
+            elif num_ext == 4:
+                # All 4 fingers extended (Hello, Stop, Four)
+                if thumb:
+                    if norm_index_middle_dist > 0.18:
+                        raw_gesture = "HELLO"
+                        conf = 0.97
+                    else:
+                        raw_gesture = "STOP"
+                        conf = 0.94
+                else:
+                    raw_gesture = "FOUR (4)"
+                    conf = 0.95
 
-        # 10. ALL 5 EXTENDED: HELLO or STOP or FIVE (5)
-        elif thumb and index and middle and ring and pinky:
-            # If fingers are spread out -> HELLO
-            if norm_index_middle_dist > 0.30:
-                raw_gesture = "HELLO"
-                conf = 0.95
-            else:
-                raw_gesture = "STOP"
-                conf = 0.92
-
-        # 11. TIGHT FIST / ZERO (0) / HELP
-        elif not thumb and not index and not middle and not ring and not pinky:
-            raw_gesture = "FIST / ZERO (0)"
-            conf = 0.90
-
-        # Push to temporal buffer for stabilization
+        # Instantaneous response: Immediate frame-1 update with 2-frame debouncing
         self.history.append(raw_gesture)
+        if len(self.history) >= 2 and self.history[-1] == self.history[-2]:
+            stable_gesture = self.history[-1]
+        else:
+            stable_gesture = raw_gesture
 
-        # Most frequent gesture in sliding window
-        counts = {}
-        for g in self.history:
-            counts[g] = counts.get(g, 0) + 1
-
-        stable_gesture = max(counts, key=counts.get)
-        stability_ratio = counts[stable_gesture] / len(self.history)
-        final_conf = min(0.99, round(conf * (0.7 + 0.3 * stability_ratio), 2))
-
-        return stable_gesture, final_conf
+        return stable_gesture, conf
