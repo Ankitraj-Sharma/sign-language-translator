@@ -18,6 +18,7 @@ from dictionary_data import SIGN_DICTIONARY, get_categories, get_signs_by_catego
 from gesture_classifier import GestureClassifier
 from hand_tracker import HandTracker
 from live_stream import RTC_CONFIGURATION, LiveSignProcessor
+from sentence_smoother import SentenceSmoother
 from streamlit_webrtc import WebRtcMode, webrtc_streamer
 from tts_engine import SentenceBuilder, generate_audio_bytes, speak_in_browser
 from utils import (
@@ -337,12 +338,15 @@ with tab_live:
     st.markdown("### 💬 Real-Time Sentence Builder")
 
     current_sentence = " ".join(st.session_state.accumulated_words)
-    display_sentence = current_sentence if current_sentence else "Awaiting your first sign..."
+    smoother = SentenceSmoother()
+    target_l = "hi" if "Hindi" in spoken_language else "en"
+    smoothed_sentence = smoother.smooth_tokens(st.session_state.accumulated_words, target_lang=target_l) if st.session_state.accumulated_words else ""
+    display_sentence = smoothed_sentence if smoothed_sentence else (current_sentence if current_sentence else "Awaiting your first sign...")
 
     st.markdown(
         f"""
         <div class="sentence-box">
-            <div class="sentence-label">Translated Spoken Sentence</div>
+            <div class="sentence-label">Translated Fluent Speech (AI Smoothed)</div>
             <div class="sentence-text">{display_sentence}</div>
         </div>
         """,
@@ -350,16 +354,20 @@ with tab_live:
     )
 
     # Audio Action Buttons
-    c_speak, c_clear, c_undo = st.columns([1, 1, 1])
+    c_speak, c_speak_raw, c_clear, c_undo = st.columns([1.2, 1, 1, 1])
     with c_speak:
-        if st.button("🔊 Speak Full Sentence", use_container_width=True, disabled=not current_sentence):
+        to_vocalize = smoothed_sentence or current_sentence
+        if st.button("🔊 Speak AI Sentence", use_container_width=True, disabled=not to_vocalize):
+            speak_in_browser(to_vocalize, lang=lang_code, rate=speech_rate)
+    with c_speak_raw:
+        if st.button("🗣️ Speak Raw Words", use_container_width=True, disabled=not current_sentence):
             speak_in_browser(current_sentence, lang=lang_code, rate=speech_rate)
     with c_clear:
         if st.button("🧹 Clear Sentence", use_container_width=True, disabled=not current_sentence):
             st.session_state.accumulated_words = []
             st.rerun()
     with c_undo:
-        if st.button("⬅️ Undo Last Word", use_container_width=True, disabled=not current_sentence):
+        if st.button("⬅️ Undo Word", use_container_width=True, disabled=not current_sentence):
             if st.session_state.accumulated_words:
                 st.session_state.accumulated_words.pop()
                 st.rerun()
