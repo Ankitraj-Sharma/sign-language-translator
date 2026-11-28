@@ -25,18 +25,20 @@ class GlobalSignClassifier:
         wrist = lms[0]
 
         def is_ext(tip_idx: int, pip_idx: int, mcp_idx: int) -> bool:
+            is_upward = lms[tip_idx][1] < lms[pip_idx][1]
             d_tip_wrist = self._dist(lms[tip_idx], wrist)
             d_pip_wrist = self._dist(lms[pip_idx], wrist)
             d_tip_mcp = self._dist(lms[tip_idx], lms[mcp_idx])
             d_pip_mcp = self._dist(lms[pip_idx], lms[mcp_idx])
-            return (d_tip_wrist > d_pip_wrist * 1.05) and (d_tip_mcp > d_pip_mcp * 0.95)
+            is_far = (d_tip_wrist > d_pip_wrist) and (d_tip_mcp > d_pip_mcp * 0.9)
+            return is_upward or is_far
 
         # Thumb
         d_tip_pinky = self._dist(lms[4], lms[17])
         d_ip_pinky = self._dist(lms[3], lms[17])
         d_tip_index = self._dist(lms[4], lms[5])
         d_mcp_index = self._dist(lms[2], lms[5])
-        thumb_ext = (d_tip_pinky > d_ip_pinky * 1.05) or (d_tip_index > d_mcp_index * 1.15)
+        thumb_ext = (d_tip_pinky > d_ip_pinky * 1.05) or (d_tip_index > d_mcp_index * 1.1) or (lms[4][1] < lms[2][1])
 
         return {
             "thumb": thumb_ext,
