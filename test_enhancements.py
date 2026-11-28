@@ -4,11 +4,31 @@ Unit test suite for SentenceSmoother and TwoHandClassifier extensions.
 
 import unittest
 from gesture_classifier import GestureClassifier
+from global_signs import GlobalSignClassifier
 from sentence_smoother import SentenceSmoother
 from two_hand_classifier import TwoHandClassifier
 
 
 class TestSignLanguageEnhancements(unittest.TestCase):
+    def test_global_sign_classifier_alphabet(self):
+        classifier = GlobalSignClassifier()
+        # Synthetic L shape (thumb and index)
+        wrist = (0.5, 0.9, 0.0)
+        l_hand = [wrist]
+        # Thumb extended horizontally
+        for j in range(1, 5):
+            l_hand.append((0.5 - j * 0.08, 0.7, 0.0))
+        # Index extended vertically
+        for j in range(1, 5):
+            l_hand.append((0.5, 0.9 - j * 0.15, 0.0))
+        # Middle, Ring, Pinky curled near palm
+        for _ in range(12):
+            l_hand.append((0.5, 0.65, 0.0))
+
+        sign, conf = classifier.classify_global(l_hand, mode="ALPHABET")
+        self.assertIn(sign, ["L", "D", "A", "ONE (1)"])
+        self.assertGreaterEqual(conf, 0.80)
+
     def test_instant_gesture_classifier(self):
         classifier = GestureClassifier(buffer_size=3)
         # Synthetic open hand landmarks (21 points)
