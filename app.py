@@ -184,7 +184,7 @@ with st.sidebar:
 
     voice_lang = st.selectbox(
         "🗣️ Speech Voice Accent",
-        options=["en-US (US English)", "en-IN (Indian English)", "en-GB (British English)"],
+        options=["en-US (US English)", "en-IN (Indian English)", "hi-IN (Hindi Voice)", "en-GB (British English)"],
         index=0,
         help="Select the accent for in-browser speech synthesis.",
     )
@@ -339,7 +339,7 @@ with tab_live:
 
     current_sentence = " ".join(st.session_state.accumulated_words)
     smoother = SentenceSmoother()
-    target_l = "hi" if "Hindi" in spoken_language else "en"
+    target_l = "hi" if ("hi" in lang_code or "Hindi" in voice_lang) else "en"
     smoothed_sentence = smoother.smooth_tokens(st.session_state.accumulated_words, target_lang=target_l) if st.session_state.accumulated_words else ""
     display_sentence = smoothed_sentence if smoothed_sentence else (current_sentence if current_sentence else "Awaiting your first sign...")
 
