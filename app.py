@@ -207,9 +207,9 @@ with st.sidebar:
 
     hold_frames = st.slider(
         "⏱️ Sign Hold Threshold",
-        min_value=8,
-        max_value=25,
-        value=14,
+        min_value=2,
+        max_value=12,
+        value=4,
         help="Frames a sign must be held continuously to commit into the sentence.",
     )
 
