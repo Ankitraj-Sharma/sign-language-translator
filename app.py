@@ -270,7 +270,7 @@ with tab_live:
 
     with col_video:
         ctx = webrtc_streamer(
-            key="signease-live-stream-v4",
+            key="signease-live-stream-v5",
             mode=WebRtcMode.SENDRECV,
             rtc_configuration=RTC_CONFIGURATION,
             video_processor_factory=LiveSignProcessor,
