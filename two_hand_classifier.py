@@ -17,13 +17,20 @@ class TwoHandClassifier:
         pass
 
     @staticmethod
+    def _get_xy(pt: Any) -> Tuple[float, float]:
+        """Extract (x, y) safely from either dict or tuple/list."""
+        if isinstance(pt, dict):
+            return float(pt.get("x", 0.0)), float(pt.get("y", 0.0))
+        return float(pt[0]), float(pt[1])
+
+    @staticmethod
     def _euclidean_dist(p1: Tuple[float, float], p2: Tuple[float, float]) -> float:
         return math.hypot(p1[0] - p2[0], p1[1] - p2[1])
 
     def classify_dual_hands(
         self,
-        left_hand_lms: List[Dict[str, float]],
-        right_hand_lms: List[Dict[str, float]]
+        left_hand_lms: Any,
+        right_hand_lms: Any
     ) -> Tuple[str, float, str]:
         """
         Calculates joint distances between hands.
@@ -32,16 +39,15 @@ class TwoHandClassifier:
         if not left_hand_lms or not right_hand_lms:
             return "SINGLE_HAND", 0.0, "Only one hand detected"
 
-        # Key landmarks
-        # 0: Wrist, 4: Thumb Tip, 8: Index Tip, 12: Middle Tip, 20: Pinky Tip
-        lw = (left_hand_lms[0]["x"], left_hand_lms[0]["y"])
-        rw = (right_hand_lms[0]["x"], right_hand_lms[0]["y"])
+        # Key landmarks: 0: Wrist, 8: Index Tip, 12: Middle Tip
+        lw = self._get_xy(left_hand_lms[0])
+        rw = self._get_xy(right_hand_lms[0])
 
-        l_index = (left_hand_lms[8]["x"], left_hand_lms[8]["y"])
-        r_index = (right_hand_lms[8]["x"], right_hand_lms[8]["y"])
+        l_index = self._get_xy(left_hand_lms[8])
+        r_index = self._get_xy(right_hand_lms[8])
 
-        l_middle = (left_hand_lms[12]["x"], left_hand_lms[12]["y"])
-        r_middle = (right_hand_lms[12]["x"], right_hand_lms[12]["y"])
+        l_middle = self._get_xy(left_hand_lms[12])
+        r_middle = self._get_xy(right_hand_lms[12])
 
         wrist_dist = self._euclidean_dist(lw, rw)
         index_dist = self._euclidean_dist(l_index, r_index)
