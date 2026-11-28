@@ -17,7 +17,7 @@ class GestureClassifier:
     Maintains a temporal deque buffer for noise reduction and debouncing.
     """
 
-    def __init__(self, buffer_size: int = 7) -> None:
+    def __init__(self, buffer_size: int = 5) -> None:
         self.buffer_size = buffer_size
         self.history = deque(maxlen=buffer_size)
 
@@ -30,7 +30,7 @@ class GestureClassifier:
         """
         Determines whether each finger is extended (True) or curled (False).
         Indices:
-          Thumb:  4 (tip), 2 (mcp)
+          Thumb:  4 (tip), 3 (ip), 2 (mcp)
           Index:  8 (tip), 6 (pip), 5 (mcp)
           Middle: 12 (tip), 10 (pip), 9 (mcp)
           Ring:   16 (tip), 14 (pip), 13 (mcp)
@@ -38,19 +38,20 @@ class GestureClassifier:
         """
         wrist = lms[0]
 
-        # Fingers: tip compared to pip relative to wrist
+        # 4 Fingers (Index, Middle, Ring, Pinky)
         def is_extended(tip_idx: int, pip_idx: int, mcp_idx: int) -> bool:
-            # Tip must be further from wrist than PIP and MCP
             d_tip_wrist = self._dist(lms[tip_idx], wrist)
             d_pip_wrist = self._dist(lms[pip_idx], wrist)
-            # In typical upright view, tip y is higher (smaller value) than pip
-            upward = lms[tip_idx][1] < lms[pip_idx][1]
-            return (d_tip_wrist > d_pip_wrist * 1.15) or upward
+            d_tip_mcp = self._dist(lms[tip_idx], lms[mcp_idx])
+            d_pip_mcp = self._dist(lms[pip_idx], lms[mcp_idx])
+            return (d_tip_wrist > d_pip_wrist * 1.05) and (d_tip_mcp > d_pip_mcp * 0.95)
 
-        # Thumb: compare tip to MCP and IP
-        d_thumb_wrist = self._dist(lms[4], wrist)
-        d_mcp_wrist = self._dist(lms[2], wrist)
-        thumb_extended = d_thumb_wrist > d_mcp_wrist * 1.25
+        # Thumb extension: tip distance from palm base and lateral span
+        d_tip_pinky = self._dist(lms[4], lms[17])
+        d_ip_pinky = self._dist(lms[3], lms[17])
+        d_tip_index = self._dist(lms[4], lms[5])
+        d_mcp_index = self._dist(lms[2], lms[5])
+        thumb_extended = (d_tip_pinky > d_ip_pinky * 1.05) or (d_tip_index > d_mcp_index * 1.15)
 
         return {
             "thumb": thumb_extended,
