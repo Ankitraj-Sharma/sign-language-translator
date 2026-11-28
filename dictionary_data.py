@@ -162,6 +162,30 @@ SIGN_DICTIONARY: dict[str, SignEntry] = {
         "how_to_perform": "Close all fingers into a tight fist.",
         "finger_status": "All 5 fingers curled",
     },
+    "NAMASTE (GREETING)": {
+        "label": "NAMASTE (GREETING)",
+        "category": "Greetings",
+        "emoji": "🙏",
+        "meaning": "Traditional Indian respect & greeting salutation",
+        "how_to_perform": "Join both palms together flat at chest level.",
+        "finger_status": "Both palms touching together",
+    },
+    "HOUSE / ROOF": {
+        "label": "HOUSE / ROOF",
+        "category": "Expressions",
+        "emoji": "🏠",
+        "meaning": "Home, shelter, or roof structure",
+        "how_to_perform": "Touch fingertips together at an angle while keeping wrists apart.",
+        "finger_status": "Fingertips meeting to form a pitched roof",
+    },
+    "CLAPPING": {
+        "label": "CLAPPING",
+        "category": "Expressions",
+        "emoji": "👏",
+        "meaning": "Applause, celebration, or praise",
+        "how_to_perform": "Meet palms together repeatedly or hold close.",
+        "finger_status": "Wrists and palms close together",
+    },
 }
 
 
