@@ -15,6 +15,7 @@ from streamlit_webrtc import RTCConfiguration, VideoProcessorBase
 
 from gesture_classifier import GestureClassifier
 from hand_tracker import HandTracker
+from two_hand_classifier import TwoHandClassifier
 
 # Reliable STUN infrastructure for WebRTC NAT traversal on Streamlit Cloud
 RTC_CONFIGURATION = RTCConfiguration(
@@ -35,8 +36,9 @@ class LiveSignProcessor(VideoProcessorBase):
     """
 
     def __init__(self) -> None:
-        self.tracker = HandTracker(max_num_hands=1)
-        self.classifier = GestureClassifier(buffer_size=8)
+        self.tracker = HandTracker(max_num_hands=2, min_detection_confidence=0.50, min_tracking_confidence=0.50)
+        self.classifier = GestureClassifier(buffer_size=5)
+        self.two_hand_classifier = TwoHandClassifier()
 
         # Thread synchronization
         self._lock = threading.Lock()
@@ -53,7 +55,7 @@ class LiveSignProcessor(VideoProcessorBase):
         self._current_hold_sign = ""
         self._hold_counter = 0
         self.newly_committed_sign: Optional[str] = None
-        self.hold_threshold = 15  # frames required to commit a sign
+        self.hold_threshold = 10  # frames required to commit a sign
 
     def recv(self, frame: av.VideoFrame) -> av.VideoFrame:
         """Process incoming video frame and return annotated frame."""
@@ -77,14 +79,25 @@ class LiveSignProcessor(VideoProcessorBase):
         f_states = {}
 
         if hands and len(hands) > 0:
-            primary_hand = hands[0]
-            lms = primary_hand["landmarks"]
-            handedness = primary_hand.get("handedness", "Right")
+            # Check dual-hand gesture if 2 hands present
+            if len(hands) >= 2:
+                dh_sign, dh_conf, _ = self.two_hand_classifier.classify_dual_hands(
+                    hands[0]["landmarks"], hands[1]["landmarks"]
+                )
+                if dh_sign != "SINGLE_HAND":
+                    current_sign = dh_sign
+                    current_conf = dh_conf
+                    f_states = self.classifier.get_finger_states(hands[0]["landmarks"])
 
-            f_states = self.classifier.get_finger_states(lms)
-            sign, conf = self.classifier.classify(lms, handedness=handedness)
-            current_sign = sign
-            current_conf = conf
+            if current_sign == "NO HAND DETECTED":
+                primary_hand = hands[0]
+                lms = primary_hand["landmarks"]
+                handedness = primary_hand.get("handedness", "Right")
+
+                f_states = self.classifier.get_finger_states(lms)
+                sign, conf = self.classifier.classify(lms, handedness=handedness)
+                current_sign = sign
+                current_conf = conf
 
             # Debouncing logic to commit sign
             if current_sign != "UNKNOWN":
