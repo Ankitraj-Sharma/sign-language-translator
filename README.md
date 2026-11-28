@@ -1,11 +1,13 @@
 # 🤟 SignEase AI — Real-Time Sign Language to Speech Translator
 
-[![Streamlit App](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://share.streamlit.io/)
+[![Streamlit App](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://sign-language-translator.streamlit.app)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://python.org)
 [![Computer Vision](https://img.shields.io/badge/CV-MediaPipe%20%7C%20OpenCV-brightgreen.svg)](https://mediapipe.dev)
 [![WebRTC](https://img.shields.io/badge/Streaming-WebRTC-orange.svg)](https://webrtc.org)
 [![TTS](https://img.shields.io/badge/Speech-Web%20Speech%20API-teal.svg)](https://developer.mozilla.org/en-US/docs/Web/API/Web_Speech_API)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
+> 🚀 **Live Streamlit App:** [https://sign-language-translator.streamlit.app](https://sign-language-translator.streamlit.app)
 
 A **production-grade Computer Vision and Assistive Technology** web application that translates American & Indian Sign Language gestures into text and spoken voice in real time directly through your webcam.
 
