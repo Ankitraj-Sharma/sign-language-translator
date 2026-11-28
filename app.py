@@ -16,6 +16,7 @@ from PIL import Image
 
 from dictionary_data import SIGN_DICTIONARY, get_categories, get_signs_by_category
 from gesture_classifier import GestureClassifier
+from global_signs import GlobalSignClassifier
 from hand_tracker import HandTracker
 from live_stream import RTC_CONFIGURATION, LiveSignProcessor
 from sentence_smoother import SentenceSmoother
@@ -182,6 +183,17 @@ with st.sidebar:
     st.markdown("## ⚙️ Translation Controls")
     st.markdown("---")
 
+    sign_system = st.selectbox(
+        "🌐 World Sign Language Mode",
+        options=[
+            "Universal Global Signs (ASL & ISL)",
+            "Universal Alphabet (A–Z Fingerspelling)",
+        ],
+        index=0,
+        help="Select between common global words or spelling out any word letter-by-letter.",
+    )
+    mode_key = "ALPHABET" if "Alphabet" in sign_system else "GLOBAL"
+
     voice_lang = st.selectbox(
         "🗣️ Speech Voice Accent",
         options=["en-US (US English)", "en-IN (Indian English)", "hi-IN (Hindi Voice)", "en-GB (British English)"],
@@ -275,6 +287,7 @@ with tab_live:
 
         if ctx.video_processor:
             ctx.video_processor.hold_threshold = hold_frames
+            ctx.video_processor.set_recognition_mode(mode_key)
 
     with col_hud:
         st.markdown("#### ⚡ Live Recognition Telemetry")
@@ -410,8 +423,9 @@ with tab_snap:
             st.markdown("#### 📋 Kinematic Analysis")
             if hands and len(hands) > 0:
                 h_data = hands[0]
-                sign, conf = classifier.classify(h_data["landmarks"], handedness=h_data.get("handedness", "Right"))
-                f_states = classifier.get_finger_states(h_data["landmarks"])
+                global_c = GlobalSignClassifier()
+                sign, conf = global_c.classify_global(h_data["landmarks"], mode=mode_key)
+                f_states = global_c.get_finger_states(h_data["landmarks"])
                 dict_entry = SIGN_DICTIONARY.get(sign)
 
                 st.success(f"### Recognized: **{sign}** ({int(conf * 100)}% Conf)")
