@@ -3,11 +3,26 @@ Unit test suite for SentenceSmoother and TwoHandClassifier extensions.
 """
 
 import unittest
+from gesture_classifier import GestureClassifier
 from sentence_smoother import SentenceSmoother
 from two_hand_classifier import TwoHandClassifier
 
 
 class TestSignLanguageEnhancements(unittest.TestCase):
+    def test_instant_gesture_classifier(self):
+        classifier = GestureClassifier(buffer_size=3)
+        # Synthetic open hand landmarks (21 points)
+        wrist = (0.5, 0.9, 0.0)
+        open_hand = [wrist]
+        # Generate fingers pointing upward
+        for f in range(5):
+            for j in range(1, 5):
+                open_hand.append((0.3 + f * 0.1, 0.9 - j * 0.15, 0.0))
+
+        sign, conf = classifier.classify(open_hand)
+        self.assertIn(sign, ["HELLO", "STOP"])
+        self.assertGreaterEqual(conf, 0.85)
+
     def test_sentence_smoother_idioms(self):
         smoother = SentenceSmoother()
 
