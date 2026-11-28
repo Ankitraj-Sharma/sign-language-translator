@@ -55,7 +55,7 @@ class LiveSignProcessor(VideoProcessorBase):
         self._current_hold_sign = ""
         self._hold_counter = 0
         self.newly_committed_sign: Optional[str] = None
-        self.hold_threshold = 10  # frames required to commit a sign
+        self.hold_threshold = 4  # frames (~120ms) required for instantaneous sign commitment
 
     def recv(self, frame: av.VideoFrame) -> av.VideoFrame:
         """Process incoming video frame and return annotated frame."""
@@ -99,13 +99,14 @@ class LiveSignProcessor(VideoProcessorBase):
                 current_sign = sign
                 current_conf = conf
 
-            # Debouncing logic to commit sign
-            if current_sign != "UNKNOWN":
+            # Instantaneous commit logic
+            if current_sign not in ("UNKNOWN", "NO HAND DETECTED", "Awaiting hand..."):
                 if current_sign == self._current_hold_sign:
                     self._hold_counter += 1
-                    if self._hold_counter == self.hold_threshold:
+                    if self._hold_counter >= self.hold_threshold:
                         with self._lock:
                             self.newly_committed_sign = current_sign
+                        self._hold_counter = 0
                 else:
                     self._current_hold_sign = current_sign
                     self._hold_counter = 1
