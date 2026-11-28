@@ -270,7 +270,7 @@ with tab_live:
 
     with col_video:
         ctx = webrtc_streamer(
-            key="signease-live-stream",
+            key="signease-live-stream-v4",
             mode=WebRtcMode.SENDRECV,
             rtc_configuration=RTC_CONFIGURATION,
             video_processor_factory=LiveSignProcessor,
@@ -286,14 +286,27 @@ with tab_live:
         )
 
         if ctx.video_processor:
-            ctx.video_processor.hold_threshold = hold_frames
-            ctx.video_processor.set_recognition_mode(mode_key)
+            if hasattr(ctx.video_processor, "hold_threshold"):
+                ctx.video_processor.hold_threshold = hold_frames
+            if hasattr(ctx.video_processor, "set_recognition_mode"):
+                ctx.video_processor.set_recognition_mode(mode_key)
+            elif hasattr(ctx.video_processor, "recognition_mode"):
+                ctx.video_processor.recognition_mode = mode_key
 
     with col_hud:
         st.markdown("#### ⚡ Live Recognition Telemetry")
 
         if ctx.state.playing and ctx.video_processor:
-            telemetry = ctx.video_processor.get_telemetry()
+            telemetry = (
+                ctx.video_processor.get_telemetry()
+                if hasattr(ctx.video_processor, "get_telemetry")
+                else {
+                    "sign": "Awaiting hand...",
+                    "confidence": 0.0,
+                    "fps": 0.0,
+                    "committed_sign": None,
+                }
+            )
             current_sign = telemetry["sign"]
             conf = telemetry["confidence"]
             fps = telemetry["fps"]
