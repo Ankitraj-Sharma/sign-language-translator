@@ -40,9 +40,9 @@ class HandTracker:
 
     def __init__(
         self,
-        max_num_hands: int = 1,
-        min_detection_confidence: float = 0.65,
-        min_tracking_confidence: float = 0.55,
+        max_num_hands: int = 2,
+        min_detection_confidence: float = 0.50,
+        min_tracking_confidence: float = 0.50,
     ) -> None:
         self.max_num_hands = max_num_hands
         self.min_detection_confidence = min_detection_confidence
